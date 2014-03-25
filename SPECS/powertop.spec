@@ -1,6 +1,6 @@
 Name:           powertop
 Version:        2.3
-Release:        5%{?dist}
+Release:        8%{?dist}
 Summary:        Power consumption monitor
 
 Group:          Applications/System
@@ -20,6 +20,7 @@ Patch3:         powertop-2.3-unlimit-fds.patch
 Patch4:         powertop-2.3-fd-limit-err.patch
 # Sent upstream
 Patch5:         powertop-2.3-reg-net-params.patch
+Patch6:         powertop-2.3-tunable-overflow-fix.patch
 BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires:  gettext, ncurses-devel, pciutils-devel, zlib-devel, libnl3-devel
 Requires(post): coreutils
@@ -36,6 +37,7 @@ computer use more power than necessary while it is idle.
 %patch3 -p1 -b .unlimit-fds
 %patch4 -p1 -b .fd-limit-err
 %patch5 -p1 -b .reg-net-params
+%patch6 -p1 -b .tunable-overflow-fix.patch
 
 # remove left over object files
 find . -name "*.o" -exec rm {} \;
@@ -68,6 +70,17 @@ rm -rf %{buildroot}
 %{_mandir}/man8/powertop.8*
 
 %changelog
+* Tue Mar 25 2014 Jaroslav Škarvada <jskarvad@redhat.com> - 2.3-8
+- Fixed buffer overflow in cpufreq tunables on systems with many CPUs
+  (by tunable-overflow-fix patch)
+  Resolves: rhbz#1080191
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 2.3-7
+- Mass rebuild 2014-01-24
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 2.3-6
+- Mass rebuild 2013-12-27
+
 * Tue Oct 29 2013 Jaroslav Škarvada <jskarvad@redhat.com> - 2.3-5
 - Fixed some possible unregistered parameters errors
   (by reg-net-param patch)
