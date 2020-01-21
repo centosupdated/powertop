@@ -1,22 +1,18 @@
 Name:             powertop
-Version:          2.9
-Release:          8%{?dist}
+Version:          2.11
+Release:          1%{?dist}
 Summary:          Power consumption monitor
 
 Group:            Applications/System
 License:          GPLv2
 URL:              http://01.org/powertop/
-Source0:          http://01.org/sites/default/files/downloads/powertop/%{name}-v%{version}.tar.gz
+Source0:          http://github.com/fenrus75/%{name}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:          powertop.service
 
 # Sent upstream
 Patch0:           powertop-2.7-always-create-params.patch
-Patch1:           powertop-2.9-cstates-rewrite-fix.patch
-Patch2:           powertop-2.9-intel-glk-support.patch
-Patch3:           powertop-2.9-intel-cnluy-support.patch
-Patch4:           powertop-2.9-intel-cpu-check-aperf.patch
 BuildRequires:    gettext-devel, ncurses-devel, pciutils-devel, zlib-devel, libnl3-devel
-BuildRequires:    systemd
+BuildRequires:    automake, libtool, systemd
 BuildRequires:    gcc, gcc-c++
 Requires(post):   systemd, coreutils
 Requires(preun):  systemd
@@ -28,18 +24,14 @@ PowerTOP is a tool that finds the software component(s) that make your
 computer use more power than necessary while it is idle.
 
 %prep
-%setup -q -n %{name}-v%{version}
+%setup -q
 %patch0 -p1 -b .always-create-params
-# https://github.com/fenrus75/powertop/commit/f3f350f138912dc89abb37676f7e65fc6057ec53
-%patch1 -p1 -b .cstates-rewrite-fix
-# https://github.com/fenrus75/powertop/commit/523b15bd892f036bb6b777ad6c88f334f0980347
-%patch2 -p1 -b .intel-glk-support
-# https://github.com/fenrus75/powertop/commit/0d3a1cda2a95484fa41cc4c35294a4153b3a5e97
-%patch3 -p1 -b .intel-cnluy-support
-# sent upstream
-%patch4 -p1 -b .intel-cpu-check-aperf
+
+echo "v%{version}" > version-long
+echo '"v%{version}"' > version-short
 
 %build
+autoreconf -fi
 %configure
 make %{?_smp_mflags} CFLAGS="%{optflags}"
 
@@ -73,8 +65,17 @@ touch %{_localstatedir}/cache/powertop/{saved_parameters.powertop,saved_results.
 %{_sbindir}/powertop
 %{_mandir}/man8/powertop.8*
 %{_unitdir}/powertop.service
+%{_datadir}/bash-completion/completions/powertop
 
 %changelog
+* Fri Nov  1 2019 Jaroslav Škarvada <jskarvad@redhat.com> - 2.11-1
+- New version
+  Resolves: rhbz#1716721
+- Changed source to github and bootstraps sources
+- Dropped cstates-rewrite-fix, intel-glk-support, intel-cnluy-support,
+  intel-cpu-check-aperf patches (all upstreamed)
+- Added bash completion
+
 * Fri May  4 2018 Jaroslav Škarvada <jskarvad@redhat.com> - 2.9-8
 - Use intel_cpu only if APERF MSR is supported, it fixes powertop on KVM
   (by intel-cpu-check-aperf patch)
