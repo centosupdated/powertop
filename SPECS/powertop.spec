@@ -1,6 +1,6 @@
 Name:             powertop
-Version:          2.11
-Release:          1%{?dist}
+Version:          2.12
+Release:          2%{?dist}
 Summary:          Power consumption monitor
 
 Group:            Applications/System
@@ -11,8 +11,10 @@ Source1:          powertop.service
 
 # Sent upstream
 Patch0:           powertop-2.7-always-create-params.patch
+# https://github.com/fenrus75/powertop/pull/46
+Patch1:           powertop-2.12-coverity-fixes.patch
 BuildRequires:    gettext-devel, ncurses-devel, pciutils-devel, zlib-devel, libnl3-devel
-BuildRequires:    automake, libtool, systemd
+BuildRequires:    automake, libtool, systemd, autoconf-archive
 BuildRequires:    gcc, gcc-c++
 Requires(post):   systemd, coreutils
 Requires(preun):  systemd
@@ -26,12 +28,14 @@ computer use more power than necessary while it is idle.
 %prep
 %setup -q
 %patch0 -p1 -b .always-create-params
+%patch1 -p1 -b .coverity-fixes
 
 echo "v%{version}" > version-long
 echo '"v%{version}"' > version-short
 
 %build
-autoreconf -fi
+# workaround for rhbz#1826935
+autoreconf -fi || autoreconf -fi
 %configure
 make %{?_smp_mflags} CFLAGS="%{optflags}"
 
@@ -68,6 +72,14 @@ touch %{_localstatedir}/cache/powertop/{saved_parameters.powertop,saved_results.
 %{_datadir}/bash-completion/completions/powertop
 
 %changelog
+* Wed May 13 2020 Jaroslav Škarvada <jskarvad@redhat.com> - 2.12-2
+- Fixed two new issues found by coverity
+  Related: rhbz#1783110
+
+* Wed May 13 2020 Jaroslav Škarvada <jskarvad@redhat.com> - 2.12-1
+- New version
+  Resolves: rhbz#1783110
+
 * Fri Nov  1 2019 Jaroslav Škarvada <jskarvad@redhat.com> - 2.11-1
 - New version
   Resolves: rhbz#1716721
