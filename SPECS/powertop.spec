@@ -1,6 +1,6 @@
 Name:             powertop
-Version:          2.12
-Release:          2%{?dist}
+Version:          2.14
+Release:          1%{?dist}
 Summary:          Power consumption monitor
 
 Group:            Applications/System
@@ -11,11 +11,20 @@ Source1:          powertop.service
 
 # Sent upstream
 Patch0:           powertop-2.7-always-create-params.patch
-# https://github.com/fenrus75/powertop/pull/46
-Patch1:           powertop-2.12-coverity-fixes.patch
-BuildRequires:    gettext-devel, ncurses-devel, pciutils-devel, zlib-devel, libnl3-devel
-BuildRequires:    automake, libtool, systemd, autoconf-archive
-BuildRequires:    gcc, gcc-c++
+# https://github.com/fenrus75/powertop/issues/84
+Patch1:           powertop-2.14-pthread.patch
+BuildRequires:    make
+BuildRequires:    gettext-devel
+BuildRequires:    ncurses-devel
+BuildRequires:    pciutils-devel
+BuildRequires:    zlib-devel
+BuildRequires:    libnl3-devel
+BuildRequires:    automake
+BuildRequires:    libtool
+BuildRequires:    systemd
+BuildRequires:    autoconf-archive
+BuildRequires:    gcc
+BuildRequires:    gcc-c++
 Requires(post):   systemd, coreutils
 Requires(preun):  systemd
 Requires(postun): systemd
@@ -28,7 +37,7 @@ computer use more power than necessary while it is idle.
 %prep
 %setup -q
 %patch0 -p1 -b .always-create-params
-%patch1 -p1 -b .coverity-fixes
+%patch1 -p1 -b .pthread
 
 echo "v%{version}" > version-long
 echo '"v%{version}"' > version-short
@@ -37,7 +46,7 @@ echo '"v%{version}"' > version-short
 # workaround for rhbz#1826935
 autoreconf -fi || autoreconf -fi
 %configure
-make %{?_smp_mflags} CFLAGS="%{optflags}"
+make %{?_smp_mflags} CFLAGS="%{optflags}" V=1
 
 %install
 rm -rf %{buildroot}
@@ -61,8 +70,7 @@ install -Dpm 644 %{SOURCE1} %{buildroot}%{_unitdir}/powertop.service
 touch %{_localstatedir}/cache/powertop/{saved_parameters.powertop,saved_results.powertop} &> /dev/null || :
 
 %files -f %{name}.lang
-%defattr(-,root,root,-)
-%doc COPYING README TODO
+%doc COPYING README.md README.traceevent CONTRIBUTE.md TODO
 %dir %{_localstatedir}/cache/powertop
 %ghost %{_localstatedir}/cache/powertop/saved_parameters.powertop
 %ghost %{_localstatedir}/cache/powertop/saved_results.powertop
@@ -72,6 +80,10 @@ touch %{_localstatedir}/cache/powertop/{saved_parameters.powertop,saved_results.
 %{_datadir}/bash-completion/completions/powertop
 
 %changelog
+* Tue May 11 2021 Jaroslav Škarvada <jskarvad@redhat.com> - 2.14-1
+- New version
+  Resolves: rhbz#1834722
+
 * Wed May 13 2020 Jaroslav Škarvada <jskarvad@redhat.com> - 2.12-2
 - Fixed two new issues found by coverity
   Related: rhbz#1783110
